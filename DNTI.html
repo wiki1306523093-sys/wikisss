@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DNTI Test</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: #101018;
+      color: #e8e8ee;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .sbti-box {
+      background: #1b1b26;
+      border: 1px solid #2c2c3a;
+      border-radius: 24px;
+    }
+    .sbti-button {
+      background: #5c5ce3;
+      border-radius: 16px;
+      color: white;
+      font-weight: 500;
+    }
+    .sbti-button:hover {
+      background: #4e4ed6;
+    }
+    .bag-item {
+      background: #1f1f2e;
+      border: 1px solid #2f2f44;
+      border-radius: 16px;
+      cursor: pointer;
+    }
+    .bag-item.active {
+      background: #4c4cdd;
+      border-color: #7c7cf5;
+    }
+    .personality-card {
+      background: #181825;
+      border: 1px solid #33334a;
+      border-radius: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="max-w-sm mx-auto px-5 py-10">
+
+    <!-- 首页 -->
+    <div id="home" class="text-center space-y-6">
+      <h1 class="text-4xl font-bold text-white">DNTI TEST</h1>
+      <p class="text-gray-400">数字游民人格测试</p>
+      <button onclick="start()" class="sbti-button w-full py-4">开始测试</button>
+    </div>
+
+    <!-- 答题 -->
+    <div id="quiz" class="hidden space-y-4">
+      <p class="text-gray-400 text-sm">第 <span id="q-num">1</span>/10 题</p>
+      <div class="sbti-box p-5 space-y-4">
+        <h2 id="q-text" class="text-xl font-semibold"></h2>
+        <div id="q-options" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- 背包选择 -->
+    <div id="bag" class="hidden space-y-4">
+      <p class="text-gray-400 text-sm">你的数字游民背包</p>
+      <div class="sbti-box p-5 space-y-4">
+        <h2 class="text-xl font-semibold">选择 3~5 件物品</h2>
+        <p class="text-sm text-gray-400">已选 <span id="bag-count">0</span>/5</p>
+        <div id="bag-items" class="grid grid-cols-2 gap-3"></div>
+        <button onclick="submitBag()" class="sbti-button w-full py-3">确认选择</button>
+      </div>
+    </div>
+
+    <!-- 结果页（1:1 高仿 SBTI 人格卡）-->
+    <div id="result" class="hidden text-center space-y-6">
+      <div class="personality-card p-8">
+        <p class="text-sm uppercase text-gray-400 tracking-widest mb-2">你的 DNTI 分型</p>
+        <h1 id="type-label" class="text-5xl font-bold text-white mb-2"></h1>
+        <div id="type-icon" class="text-6xl mb-4"></div>
+        <h2 id="type-name" class="text-2xl font-semibold text-white"></h2>
+      </div>
+
+      <div class="sbti-box p-5 text-left">
+        <p class="text-white font-medium mb-2">分型解析</p>
+        <p id="type-desc" class="text-gray-300 text-sm leading-relaxed"></p>
+      </div>
+
+      <div class="sbti-box p-5 text-left">
+        <p class="text-white font-medium mb-2">数字游民适配建议</p>
+        <p id="type-advice" class="text-gray-300 text-sm leading-relaxed"></p>
+      </div>
+
+      <button onclick="restart()" class="sbti-button w-full py-3">重新测试</button>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      {q:"没人监督时，你的工作状态？",o:[{t:"高度自律，主动完成",s:4},{t:"基本能按时完成",s:3},{t:"容易拖延，最后赶工",s:2},{t:"经常摆烂，效率很低",s:1}]},
+      {q:"收入不稳定时，你的心态？",o:[{t:"淡定，相信自己能赚回来",s:4},{t:"有点慌，但能调整",s:3},{t:"焦虑，睡不好",s:2},{t:"无法接受，必须稳定",s:1}]},
+      {q:"你更喜欢的社交状态？",o:[{t:"自由社交，想聊就聊",s:4},{t:"适量社交，不累就行",s:3},{t:"偏安静，怕麻烦",s:2},{t:"喜欢稳定圈子，少变动",s:1}]},
+      {q:"计划被打乱，你会？",o:[{t:"灵活调整，无所谓",s:4},{t:"稍微不爽但接受",s:3},{t:"烦躁，需要很久平复",s:2},{t:"非常崩溃，讨厌变化",s:1}]},
+      {q:"你对远程工作/接单的了解？",o:[{t:"很熟悉，已有经验",s:4},{t:"了解一些，敢尝试",s:3},{t:"听说过，不太懂",s:2},{t:"完全不了解",s:1}]},
+      {q:"独自旅居生活，你能适应吗？",o:[{t:"非常享受独处",s:4},{t:"可以适应，没问题",s:3},{t:"偶尔孤独，能接受",s:2},{t:"害怕孤独，无法长期",s:1}]},
+      {q:"你做决定的风格？",o:[{t:"果断，跟随内心",s:4},{t:"思考后快速决定",s:3},{t:"犹豫，反复纠结",s:2},{t:"极度谨慎，求稳",s:1}]},
+      {q:"面对压力与焦虑，你会？",o:[{t:"自我调节，很快恢复",s:4},{t:"找人倾诉缓解",s:3},{t:"内耗很久，走不出",s:2},{t:"被压垮，想逃避",s:1}]},
+      {q:"你对未来收入的规划？",o:[{t:"多元收入，不怕波动",s:4},{t:"有储备，能抗风险",s:3},{t:"勉强够花，无储备",s:2},{t:"必须固定月薪才安心",s:1}]},
+      {q:"你向往数字游民的核心是？",o:[{t:"自由、体验世界",s:4},{t:"不用坐班，时间自由",s:3},{t:"逃避职场压力",s:2},{t:"没想清楚，只是跟风",s:1}]}
+    ];
+
+    const bagItems = [
+      {n:"💻 笔记本电脑",s:8},{n:"✍️ 数位板/U盘",s:8},{n:"🔋 充电宝",s:8},
+      {n:"🌍 旅行适配器",s:8},{n:"🎧 降噪耳机",s:8},{n:"🍵 便携茶具",s:8},
+      {n:"💊 抗焦虑药物",s:5},{n:"🍜 简易速食包",s:5},{n:"📇 社交卡片",s:8},
+      {n:"📄 社保凭证",s:2},{n:"📅 纸质计划表",s:2},{n:"📚 专业书籍",s:2}
+    ];
+
+    const types = [
+      {min:80, label:"FREE", icon:"🧳", name:"自由适配型", desc:"自律性强、热爱自由、适应流动生活，能轻松平衡工作与旅居。", advice:"你非常适合全职数字游民，可直接从短期旅居开始，逐步走向全职。"},
+      {min:50,max:79, label:"CAUT", icon:"⚖️", name:"谨慎尝试型", desc:"向往自由，但容易焦虑、自律一般，需要安全感与社交支撑。", advice:"不建议立刻全职，可先从兼职远程开始，积累经验后再决定转型。"},
+      {min:0,max:49, label:"PLAN", icon:"📊", name:"理性观望型", desc:"理性务实、追求稳定、风险承受力低，重视规划与安全。", advice:"目前暂不适合全职数字游民，可先提升线上技能，谨慎规划。"}
+    ];
+
+    let currentQ = 0;
+    let baseScore = 0;
+    let selectedBag = [];
+
+    function show(id) {
+      document.getElementById("home").classList.add("hidden");
+      document.getElementById("quiz").classList.add("hidden");
+      document.getElementById("bag").classList.add("hidden");
+      document.getElementById("result").classList.add("hidden");
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function start() {
+      currentQ = 0;
+      baseScore = 0;
+      selectedBag = [];
+      show("quiz");
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const q = questions[currentQ];
+      document.getElementById("q-num").innerText = currentQ + 1;
+      document.getElementById("q-text").innerText = q.q;
+      const box = document.getElementById("q-options");
+      box.innerHTML = "";
+      q.o.forEach(o => {
+        const b = document.createElement("button");
+        b.className = "w-full p-3 rounded-xl bg-[#1f1f2e] text-white text-left";
+        b.innerText = o.t;
+        b.onclick = () => {
+          baseScore += o.s;
+          currentQ++;
+          if (currentQ >= 10) { show("bag"); renderBag(); } else renderQuiz();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function renderBag() {
+      const box = document.getElementById("bag-items");
+      box.innerHTML = "";
+      selectedBag = [];
+      updateBagCount();
+      bagItems.forEach((it, idx) => {
+        const d = document.createElement("div");
+        d.className = "bag-item p-3 text-center text-sm";
+        d.innerText = it.n;
+        d.onclick = () => {
+          if (selectedBag.includes(idx)) {
+            selectedBag = selectedBag.filter(i => i !== idx);
+            d.classList.remove("active");
+          } else {
+            if (selectedBag.length >=5) return;
+            selectedBag.push(idx);
+            d.classList.add("active");
+          }
+          updateBagCount();
+        };
+        box.appendChild(d);
+      });
+    }
+
+    function updateBagCount() {
+      document.getElementById("bag-count").innerText = selectedBag.length;
+    }
+
+    function submitBag() {
+      if (selectedBag.length <3 || selectedBag.length>5) { alert("请选择3~5件物品"); return; }
+      let bagScore = selectedBag.reduce((t,i)=>t+bagItems[i].s,0);
+      let total = baseScore + bagScore;
+      let res = types.find(x=>total>=x.min && (!x.max||total<=x.max));
+
+      document.getElementById("type-label").innerText = res.label;
+      document.getElementById("type-icon").innerText = res.icon;
+      document.getElementById("type-name").innerText = res.name;
+      document.getElementById("type-desc").innerText = res.desc;
+      document.getElementById("type-advice").innerText = res.advice;
+
+      show("result");
+    }
+
+    function restart() { start(); }
+  </script>
+</body>
+</html>
